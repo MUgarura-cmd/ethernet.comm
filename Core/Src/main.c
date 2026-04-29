@@ -420,111 +420,123 @@ static void MX_GPIO_Init(void) {
 
 /* USER CODE BEGIN 4 */
 
+void Servo_SetAngle(uint16_t angle)
+{
+    if (angle > 180) {
+        angle = 180;
+    }
+
+
+    uint16_t pulse = SERVO_MIN_PULSE + ((angle * (SERVO_MAX_PULSE - SERVO_MIN_PULSE)) / 180);
+
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+}
+
 /**
- * @brief  Set servo angle (0-180 degrees)
- * @param  angle: Desired angle in degrees (0-180)
- * @retval None
- */
-void Servo_SetAngle(uint16_t angle) {
-	if (angle > 180) {
-		angle = 180;
-	}
+  * @brief  ARM the system - move servo to 90 degrees
+  * @param  None
+  * @retval None
+  */
+void ARM_System(void)
+{
+    armed_state = 1;
+    Servo_SetAngle(90);  // Move to 90 degrees
 
-	uint16_t pulse = SERVO_MIN_PULSE
-			+ ((angle * (SERVO_MAX_PULSE - SERVO_MIN_PULSE)) / 180);
-
-	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+    // Visual feedback: LED2 ON (armed state)
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_RESET);
 }
 
-void ARM_System(void) {
-	armed_state = 1;
-	Servo_SetAngle(90);  // Move to 90 degrees
 
-	// Visual feedback: LED2 ON (armed state)
-	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_RESET);
+void DISARM_System(void)
+{
+    armed_state = 0;
+    Servo_SetAngle(0);  // Return to 0 degrees
+
+    // Visual feedback: LED1 ON (disarmed state)
+    HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
 }
 
-void DISARM_System(void) {
-	armed_state = 0;
-	Servo_SetAngle(0);  // Return to 0 degrees
-
-	// Visual feedback: LED1 ON (disarmed state)
-	HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
-}
 
 void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
-		const ip_addr_t *addr, u16_t port) {
-	if (p != NULL) {
-		// Extract the received data
-		char received_data[100];
-		uint16_t len = p->len;
+                          const ip_addr_t *addr, u16_t port)
+{
+    if (p != NULL) {
+        // Extract the received data
+        char received_data[100];
+        uint16_t len = p->len;
 
-		if (len > sizeof(received_data) - 1) {
-			len = sizeof(received_data) - 1;
-		}
+        if (len > sizeof(received_data) - 1) {
+            len = sizeof(received_data) - 1;
+        }
 
-		memcpy(received_data, p->payload, len);
-		received_data[len] = '\0';  // Null terminate
+        memcpy(received_data, p->payload, len);
+        received_data[len] = '\0';  // Null terminate
 
-		char ack_msg[100];
+        char ack_msg[100];
 
-		// Check for ARM command
-		if (strcmp(received_data, CMD_ARM) == 0) {
-			ARM_System();
-			snprintf(ack_msg, sizeof(ack_msg),
-			         "System ARMED - Servo at 90 degrees");
-		}
-		// Check for DISARM command
-		else if (strcmp(received_data, CMD_DISARM) == 0) {
-			DISARM_System();
-			snprintf(ack_msg, sizeof(ack_msg),
-			         "System DISARMED - Servo at 0 degrees");
-		}
-		// Unknown command
-		else {
-			snprintf(ack_msg, sizeof(ack_msg),
-			         "Unknown command: %s (Use ARM or DISARM)",
-			         received_data);
-			// Blink LED3 for error indication
-			HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_SET);
-			HAL_Delay(100);
-			HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_RESET);
-		}
+        // Check for ARM command
+        if (strcmp(received_data, CMD_ARM) == 0) {
+            ARM_System();
+            snprintf(ack_msg, sizeof(ack_msg),
+                     "System ARMED - Servo at 90 degrees");
+        }
+        // Check for DISARM command
+        else if (strcmp(received_data, CMD_DISARM) == 0) {
+            DISARM_System();
+            snprintf(ack_msg, sizeof(ack_msg),
+                     "System DISARMED - Servo at 0 degrees");
+        }
+        // Unknown command
+        else {
+        	snprintf(ack_msg, sizeof(ack_msg),
+        	         "Unknown command: %s (Use ARM or DISARM)",
+        	         received_data);
 
-		// Send acknowledgment back to sender
-		struct pbuf *p_ack = pbuf_alloc(PBUF_TRANSPORT, strlen(ack_msg),
-				PBUF_RAM);
-		if (p_ack != NULL) {
-			memcpy(p_ack->payload, ack_msg, strlen(ack_msg));
-			udp_sendto(upcb, p_ack, addr, port);
-			pbuf_free(p_ack);
-		}
+            // Blink LED3 for error indication
+            HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_SET);
+            HAL_Delay(100);
+            HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_RESET);
+        }
 
-		// Free the received pbuf
-		pbuf_free(p);
-	}
+        // Send acknowledgment back to sender
+        struct pbuf *p_ack = pbuf_alloc(PBUF_TRANSPORT, strlen(ack_msg), PBUF_RAM);
+        if (p_ack != NULL) {
+            memcpy(p_ack->payload, ack_msg, strlen(ack_msg));
+            udp_sendto(upcb, p_ack, addr, port);
+            pbuf_free(p_ack);
+        }
+
+        // Free the received pbuf
+        pbuf_free(p);
+    }
 }
 
-void UDP_Server_Init(void) {
-	err_t err;
+/**
+  * @brief  Initialize UDP Server
+  * @param  None
+  * @retval None
+  */
+void UDP_Server_Init(void)
+{
+    err_t err;
 
-	// Create new UDP PCB
-	udp_server_pcb = udp_new();
+    // Create new UDP PCB
+    udp_server_pcb = udp_new();
 
-	if (udp_server_pcb != NULL) {
-		// Bind to port and any IP address
-		err = udp_bind(udp_server_pcb, IP_ADDR_ANY, UDP_SERVER_PORT);
+    if (udp_server_pcb != NULL) {
+        // Bind to port and any IP address
+        err = udp_bind(udp_server_pcb, IP_ADDR_ANY, UDP_SERVER_PORT);
 
-		if (err == ERR_OK) {
-			// Set the receive callback
-			udp_recv(udp_server_pcb, udp_receive_callback, NULL);
-		} else {
-			// Binding failed, clean up
-			udp_remove(udp_server_pcb);
-		}
-	}
+        if (err == ERR_OK) {
+            // Set the receive callback
+            udp_recv(udp_server_pcb, udp_receive_callback, NULL);
+        } else {
+            // Binding failed, clean up
+            udp_remove(udp_server_pcb);
+        }
+    }
 }
 /* USER CODE END 4 */
 

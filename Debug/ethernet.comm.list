@@ -41,15 +41,15 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY, DEBUGGING, OCTETS
  18 .debug_macro  0003404d  00000000  00000000  0004a99c  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .debug_line   000329d2  00000000  00000000  0007e9e9  2**0
+ 19 .debug_line   000329d6  00000000  00000000  0007e9e9  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 20 .debug_str    0010c4fb  00000000  00000000  000b13bb  2**0
+ 20 .debug_str    0010c4fb  00000000  00000000  000b13bf  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 21 .comment      00000043  00000000  00000000  001bd8b6  2**0
+ 21 .comment      00000043  00000000  00000000  001bd8ba  2**0
                   CONTENTS, READONLY
- 22 .debug_frame  00008e20  00000000  00000000  001bd8fc  2**2
+ 22 .debug_frame  00008e20  00000000  00000000  001bd900  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 23 .debug_line_str 00000067  00000000  00000000  001c671c  2**0
+ 23 .debug_line_str 00000067  00000000  00000000  001c6720  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -1262,28 +1262,27 @@ static void MX_GPIO_Init(void) {
  8000aac:	40020800 	.word	0x40020800
 
 08000ab0 <Servo_SetAngle>:
-/**
- * @brief  Set servo angle (0-180 degrees)
- * @param  angle: Desired angle in degrees (0-180)
- * @retval None
- */
-void Servo_SetAngle(uint16_t angle) {
+
+/* USER CODE BEGIN 4 */
+
+void Servo_SetAngle(uint16_t angle)
+{
  8000ab0:	b480      	push	{r7}
  8000ab2:	b085      	sub	sp, #20
  8000ab4:	af00      	add	r7, sp, #0
  8000ab6:	4603      	mov	r3, r0
  8000ab8:	80fb      	strh	r3, [r7, #6]
-	if (angle > 180) {
+    if (angle > 180) {
  8000aba:	88fb      	ldrh	r3, [r7, #6]
  8000abc:	2bb4      	cmp	r3, #180	@ 0xb4
  8000abe:	d901      	bls.n	8000ac4 <Servo_SetAngle+0x14>
-		angle = 180;
+        angle = 180;
  8000ac0:	23b4      	movs	r3, #180	@ 0xb4
  8000ac2:	80fb      	strh	r3, [r7, #6]
-	}
+    }
 
-	uint16_t pulse = SERVO_MIN_PULSE
-			+ ((angle * (SERVO_MAX_PULSE - SERVO_MIN_PULSE)) / 180);
+
+    uint16_t pulse = SERVO_MIN_PULSE + ((angle * (SERVO_MAX_PULSE - SERVO_MIN_PULSE)) / 180);
  8000ac4:	88fb      	ldrh	r3, [r7, #6]
  8000ac6:	f44f 727a 	mov.w	r2, #1000	@ 0x3e8
  8000aca:	fb02 f303 	mul.w	r3, r2, r3
@@ -1294,11 +1293,10 @@ void Servo_SetAngle(uint16_t angle) {
  8000ad8:	17db      	asrs	r3, r3, #31
  8000ada:	1ad3      	subs	r3, r2, r3
  8000adc:	b29b      	uxth	r3, r3
-	uint16_t pulse = SERVO_MIN_PULSE
  8000ade:	f503 737a 	add.w	r3, r3, #1000	@ 0x3e8
  8000ae2:	81fb      	strh	r3, [r7, #14]
 
-	__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
  8000ae4:	4b05      	ldr	r3, [pc, #20]	@ (8000afc <Servo_SetAngle+0x4c>)
  8000ae6:	681b      	ldr	r3, [r3, #0]
  8000ae8:	89fa      	ldrh	r2, [r7, #14]
@@ -1313,25 +1311,29 @@ void Servo_SetAngle(uint16_t angle) {
  8000afc:	20000238 	.word	0x20000238
 
 08000b00 <ARM_System>:
-
-void ARM_System(void) {
+  * @brief  ARM the system - move servo to 90 degrees
+  * @param  None
+  * @retval None
+  */
+void ARM_System(void)
+{
  8000b00:	b580      	push	{r7, lr}
  8000b02:	af00      	add	r7, sp, #0
-	armed_state = 1;
+    armed_state = 1;
  8000b04:	4b08      	ldr	r3, [pc, #32]	@ (8000b28 <ARM_System+0x28>)
  8000b06:	2201      	movs	r2, #1
  8000b08:	701a      	strb	r2, [r3, #0]
-	Servo_SetAngle(90);  // Move to 90 degrees
+    Servo_SetAngle(90);  // Move to 90 degrees
  8000b0a:	205a      	movs	r0, #90	@ 0x5a
  8000b0c:	f7ff ffd0 	bl	8000ab0 <Servo_SetAngle>
 
-	// Visual feedback: LED2 ON (armed state)
-	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
+    // Visual feedback: LED2 ON (armed state)
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
  8000b10:	2201      	movs	r2, #1
  8000b12:	2180      	movs	r1, #128	@ 0x80
  8000b14:	4805      	ldr	r0, [pc, #20]	@ (8000b2c <ARM_System+0x2c>)
  8000b16:	f002 fb33 	bl	8003180 <HAL_GPIO_WritePin>
-	HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_RESET);
  8000b1a:	2200      	movs	r2, #0
  8000b1c:	2101      	movs	r1, #1
  8000b1e:	4803      	ldr	r0, [pc, #12]	@ (8000b2c <ARM_System+0x2c>)
@@ -1344,24 +1346,26 @@ void ARM_System(void) {
 
 08000b30 <DISARM_System>:
 
-void DISARM_System(void) {
+
+void DISARM_System(void)
+{
  8000b30:	b580      	push	{r7, lr}
  8000b32:	af00      	add	r7, sp, #0
-	armed_state = 0;
+    armed_state = 0;
  8000b34:	4b08      	ldr	r3, [pc, #32]	@ (8000b58 <DISARM_System+0x28>)
  8000b36:	2200      	movs	r2, #0
  8000b38:	701a      	strb	r2, [r3, #0]
-	Servo_SetAngle(0);  // Return to 0 degrees
+    Servo_SetAngle(0);  // Return to 0 degrees
  8000b3a:	2000      	movs	r0, #0
  8000b3c:	f7ff ffb8 	bl	8000ab0 <Servo_SetAngle>
 
-	// Visual feedback: LED1 ON (disarmed state)
-	HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_SET);
+    // Visual feedback: LED1 ON (disarmed state)
+    HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin, GPIO_PIN_SET);
  8000b40:	2201      	movs	r2, #1
  8000b42:	2101      	movs	r1, #1
  8000b44:	4805      	ldr	r0, [pc, #20]	@ (8000b5c <DISARM_System+0x2c>)
  8000b46:	f002 fb1b 	bl	8003180 <HAL_GPIO_WritePin>
-	HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
  8000b4a:	2200      	movs	r2, #0
  8000b4c:	2180      	movs	r1, #128	@ 0x80
  8000b4e:	4803      	ldr	r0, [pc, #12]	@ (8000b5c <DISARM_System+0x2c>)
@@ -1374,8 +1378,10 @@ void DISARM_System(void) {
 
 08000b60 <udp_receive_callback>:
 
+
 void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
-		const ip_addr_t *addr, u16_t port) {
+                          const ip_addr_t *addr, u16_t port)
+{
  8000b60:	b590      	push	{r4, r7, lr}
  8000b62:	b0b9      	sub	sp, #228	@ 0xe4
  8000b64:	af00      	add	r7, sp, #0
@@ -1383,44 +1389,44 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000b68:	60b9      	str	r1, [r7, #8]
  8000b6a:	607a      	str	r2, [r7, #4]
  8000b6c:	603b      	str	r3, [r7, #0]
-	if (p != NULL) {
+    if (p != NULL) {
  8000b6e:	687b      	ldr	r3, [r7, #4]
  8000b70:	2b00      	cmp	r3, #0
  8000b72:	f000 8089 	beq.w	8000c88 <udp_receive_callback+0x128>
-		// Extract the received data
-		char received_data[100];
-		uint16_t len = p->len;
+        // Extract the received data
+        char received_data[100];
+        uint16_t len = p->len;
  8000b76:	687b      	ldr	r3, [r7, #4]
  8000b78:	895b      	ldrh	r3, [r3, #10]
  8000b7a:	f8a7 30de 	strh.w	r3, [r7, #222]	@ 0xde
 
-		if (len > sizeof(received_data) - 1) {
+        if (len > sizeof(received_data) - 1) {
  8000b7e:	f8b7 30de 	ldrh.w	r3, [r7, #222]	@ 0xde
  8000b82:	2b63      	cmp	r3, #99	@ 0x63
  8000b84:	d902      	bls.n	8000b8c <udp_receive_callback+0x2c>
-			len = sizeof(received_data) - 1;
+            len = sizeof(received_data) - 1;
  8000b86:	2363      	movs	r3, #99	@ 0x63
  8000b88:	f8a7 30de 	strh.w	r3, [r7, #222]	@ 0xde
-		}
+        }
 
-		memcpy(received_data, p->payload, len);
+        memcpy(received_data, p->payload, len);
  8000b8c:	687b      	ldr	r3, [r7, #4]
  8000b8e:	6859      	ldr	r1, [r3, #4]
  8000b90:	f8b7 20de 	ldrh.w	r2, [r7, #222]	@ 0xde
  8000b94:	f107 0310 	add.w	r3, r7, #16
  8000b98:	4618      	mov	r0, r3
  8000b9a:	f010 fd58 	bl	801164e <memcpy>
-		received_data[len] = '\0';  // Null terminate
+        received_data[len] = '\0';  // Null terminate
  8000b9e:	f8b7 30de 	ldrh.w	r3, [r7, #222]	@ 0xde
  8000ba2:	33e0      	adds	r3, #224	@ 0xe0
  8000ba4:	443b      	add	r3, r7
  8000ba6:	2200      	movs	r2, #0
  8000ba8:	f803 2cd0 	strb.w	r2, [r3, #-208]
 
-		char ack_msg[100];
+        char ack_msg[100];
 
-		// Check for ARM command
-		if (strcmp(received_data, CMD_ARM) == 0) {
+        // Check for ARM command
+        if (strcmp(received_data, CMD_ARM) == 0) {
  8000bac:	f107 0310 	add.w	r3, r7, #16
  8000bb0:	4937      	ldr	r1, [pc, #220]	@ (8000c90 <udp_receive_callback+0x130>)
  8000bb2:	4618      	mov	r0, r3
@@ -1428,19 +1434,19 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000bb8:	4603      	mov	r3, r0
  8000bba:	2b00      	cmp	r3, #0
  8000bbc:	d109      	bne.n	8000bd2 <udp_receive_callback+0x72>
-			ARM_System();
+            ARM_System();
  8000bbe:	f7ff ff9f 	bl	8000b00 <ARM_System>
-			snprintf(ack_msg, sizeof(ack_msg),
+            snprintf(ack_msg, sizeof(ack_msg),
  8000bc2:	f107 0374 	add.w	r3, r7, #116	@ 0x74
  8000bc6:	4a33      	ldr	r2, [pc, #204]	@ (8000c94 <udp_receive_callback+0x134>)
  8000bc8:	2164      	movs	r1, #100	@ 0x64
  8000bca:	4618      	mov	r0, r3
  8000bcc:	f010 fc26 	bl	801141c <sniprintf>
  8000bd0:	e029      	b.n	8000c26 <udp_receive_callback+0xc6>
-			         "System ARMED - Servo at 90 degrees");
-		}
-		// Check for DISARM command
-		else if (strcmp(received_data, CMD_DISARM) == 0) {
+                     "System ARMED - Servo at 90 degrees");
+        }
+        // Check for DISARM command
+        else if (strcmp(received_data, CMD_DISARM) == 0) {
  8000bd2:	f107 0310 	add.w	r3, r7, #16
  8000bd6:	4930      	ldr	r1, [pc, #192]	@ (8000c98 <udp_receive_callback+0x138>)
  8000bd8:	4618      	mov	r0, r3
@@ -1448,45 +1454,46 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000bde:	4603      	mov	r3, r0
  8000be0:	2b00      	cmp	r3, #0
  8000be2:	d109      	bne.n	8000bf8 <udp_receive_callback+0x98>
-			DISARM_System();
+            DISARM_System();
  8000be4:	f7ff ffa4 	bl	8000b30 <DISARM_System>
-			snprintf(ack_msg, sizeof(ack_msg),
+            snprintf(ack_msg, sizeof(ack_msg),
  8000be8:	f107 0374 	add.w	r3, r7, #116	@ 0x74
  8000bec:	4a2b      	ldr	r2, [pc, #172]	@ (8000c9c <udp_receive_callback+0x13c>)
  8000bee:	2164      	movs	r1, #100	@ 0x64
  8000bf0:	4618      	mov	r0, r3
  8000bf2:	f010 fc13 	bl	801141c <sniprintf>
  8000bf6:	e016      	b.n	8000c26 <udp_receive_callback+0xc6>
-			         "System DISARMED - Servo at 0 degrees");
-		}
-		// Unknown command
-		else {
-			snprintf(ack_msg, sizeof(ack_msg),
+                     "System DISARMED - Servo at 0 degrees");
+        }
+        // Unknown command
+        else {
+        	snprintf(ack_msg, sizeof(ack_msg),
  8000bf8:	f107 0310 	add.w	r3, r7, #16
  8000bfc:	f107 0074 	add.w	r0, r7, #116	@ 0x74
  8000c00:	4a27      	ldr	r2, [pc, #156]	@ (8000ca0 <udp_receive_callback+0x140>)
  8000c02:	2164      	movs	r1, #100	@ 0x64
  8000c04:	f010 fc0a 	bl	801141c <sniprintf>
-			         "Unknown command: %s (Use ARM or DISARM)",
-			         received_data);
-			// Blink LED3 for error indication
-			HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_SET);
+        	         "Unknown command: %s (Use ARM or DISARM)",
+        	         received_data);
+
+            // Blink LED3 for error indication
+            HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_SET);
  8000c08:	2201      	movs	r2, #1
  8000c0a:	f44f 4180 	mov.w	r1, #16384	@ 0x4000
  8000c0e:	4825      	ldr	r0, [pc, #148]	@ (8000ca4 <udp_receive_callback+0x144>)
  8000c10:	f002 fab6 	bl	8003180 <HAL_GPIO_WritePin>
-			HAL_Delay(100);
+            HAL_Delay(100);
  8000c14:	2064      	movs	r0, #100	@ 0x64
  8000c16:	f000 fd0b 	bl	8001630 <HAL_Delay>
-			HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_RESET);
+            HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_RESET);
  8000c1a:	2200      	movs	r2, #0
  8000c1c:	f44f 4180 	mov.w	r1, #16384	@ 0x4000
  8000c20:	4820      	ldr	r0, [pc, #128]	@ (8000ca4 <udp_receive_callback+0x144>)
  8000c22:	f002 faad 	bl	8003180 <HAL_GPIO_WritePin>
-		}
+        }
 
-		// Send acknowledgment back to sender
-		struct pbuf *p_ack = pbuf_alloc(PBUF_TRANSPORT, strlen(ack_msg),
+        // Send acknowledgment back to sender
+        struct pbuf *p_ack = pbuf_alloc(PBUF_TRANSPORT, strlen(ack_msg), PBUF_RAM);
  8000c26:	f107 0374 	add.w	r3, r7, #116	@ 0x74
  8000c2a:	4618      	mov	r0, r3
  8000c2c:	f7ff fafa 	bl	8000224 <strlen>
@@ -1497,12 +1504,11 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000c3a:	2036      	movs	r0, #54	@ 0x36
  8000c3c:	f007 fb46 	bl	80082cc <pbuf_alloc>
  8000c40:	f8c7 00d8 	str.w	r0, [r7, #216]	@ 0xd8
-				PBUF_RAM);
-		if (p_ack != NULL) {
+        if (p_ack != NULL) {
  8000c44:	f8d7 30d8 	ldr.w	r3, [r7, #216]	@ 0xd8
  8000c48:	2b00      	cmp	r3, #0
  8000c4a:	d01a      	beq.n	8000c82 <udp_receive_callback+0x122>
-			memcpy(p_ack->payload, ack_msg, strlen(ack_msg));
+            memcpy(p_ack->payload, ack_msg, strlen(ack_msg));
  8000c4c:	f8d7 30d8 	ldr.w	r3, [r7, #216]	@ 0xd8
  8000c50:	685c      	ldr	r4, [r3, #4]
  8000c52:	f107 0374 	add.w	r3, r7, #116	@ 0x74
@@ -1513,22 +1519,22 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000c62:	4619      	mov	r1, r3
  8000c64:	4620      	mov	r0, r4
  8000c66:	f010 fcf2 	bl	801164e <memcpy>
-			udp_sendto(upcb, p_ack, addr, port);
+            udp_sendto(upcb, p_ack, addr, port);
  8000c6a:	f8b7 30f0 	ldrh.w	r3, [r7, #240]	@ 0xf0
  8000c6e:	683a      	ldr	r2, [r7, #0]
  8000c70:	f8d7 10d8 	ldr.w	r1, [r7, #216]	@ 0xd8
  8000c74:	68b8      	ldr	r0, [r7, #8]
  8000c76:	f00d fd0f 	bl	800e698 <udp_sendto>
-			pbuf_free(p_ack);
+            pbuf_free(p_ack);
  8000c7a:	f8d7 00d8 	ldr.w	r0, [r7, #216]	@ 0xd8
  8000c7e:	f007 fe09 	bl	8008894 <pbuf_free>
-		}
+        }
 
-		// Free the received pbuf
-		pbuf_free(p);
+        // Free the received pbuf
+        pbuf_free(p);
  8000c82:	6878      	ldr	r0, [r7, #4]
  8000c84:	f007 fe06 	bl	8008894 <pbuf_free>
-	}
+    }
 }
  8000c88:	bf00      	nop
  8000c8a:	37e4      	adds	r7, #228	@ 0xe4
@@ -1542,27 +1548,31 @@ void udp_receive_callback(void *arg, struct udp_pcb *upcb, struct pbuf *p,
  8000ca4:	40020400 	.word	0x40020400
 
 08000ca8 <UDP_Server_Init>:
-
-void UDP_Server_Init(void) {
+  * @brief  Initialize UDP Server
+  * @param  None
+  * @retval None
+  */
+void UDP_Server_Init(void)
+{
  8000ca8:	b580      	push	{r7, lr}
  8000caa:	b082      	sub	sp, #8
  8000cac:	af00      	add	r7, sp, #0
-	err_t err;
+    err_t err;
 
-	// Create new UDP PCB
-	udp_server_pcb = udp_new();
+    // Create new UDP PCB
+    udp_server_pcb = udp_new();
  8000cae:	f00d ff93 	bl	800ebd8 <udp_new>
  8000cb2:	4603      	mov	r3, r0
  8000cb4:	4a11      	ldr	r2, [pc, #68]	@ (8000cfc <UDP_Server_Init+0x54>)
  8000cb6:	6013      	str	r3, [r2, #0]
 
-	if (udp_server_pcb != NULL) {
+    if (udp_server_pcb != NULL) {
  8000cb8:	4b10      	ldr	r3, [pc, #64]	@ (8000cfc <UDP_Server_Init+0x54>)
  8000cba:	681b      	ldr	r3, [r3, #0]
  8000cbc:	2b00      	cmp	r3, #0
  8000cbe:	d019      	beq.n	8000cf4 <UDP_Server_Init+0x4c>
-		// Bind to port and any IP address
-		err = udp_bind(udp_server_pcb, IP_ADDR_ANY, UDP_SERVER_PORT);
+        // Bind to port and any IP address
+        err = udp_bind(udp_server_pcb, IP_ADDR_ANY, UDP_SERVER_PORT);
  8000cc0:	4b0e      	ldr	r3, [pc, #56]	@ (8000cfc <UDP_Server_Init+0x54>)
  8000cc2:	681b      	ldr	r3, [r3, #0]
  8000cc4:	2264      	movs	r2, #100	@ 0x64
@@ -1572,26 +1582,26 @@ void UDP_Server_Init(void) {
  8000cce:	4603      	mov	r3, r0
  8000cd0:	71fb      	strb	r3, [r7, #7]
 
-		if (err == ERR_OK) {
+        if (err == ERR_OK) {
  8000cd2:	f997 3007 	ldrsb.w	r3, [r7, #7]
  8000cd6:	2b00      	cmp	r3, #0
  8000cd8:	d107      	bne.n	8000cea <UDP_Server_Init+0x42>
-			// Set the receive callback
-			udp_recv(udp_server_pcb, udp_receive_callback, NULL);
+            // Set the receive callback
+            udp_recv(udp_server_pcb, udp_receive_callback, NULL);
  8000cda:	4b08      	ldr	r3, [pc, #32]	@ (8000cfc <UDP_Server_Init+0x54>)
  8000cdc:	681b      	ldr	r3, [r3, #0]
  8000cde:	2200      	movs	r2, #0
  8000ce0:	4908      	ldr	r1, [pc, #32]	@ (8000d04 <UDP_Server_Init+0x5c>)
  8000ce2:	4618      	mov	r0, r3
  8000ce4:	f00d ff16 	bl	800eb14 <udp_recv>
-		} else {
-			// Binding failed, clean up
-			udp_remove(udp_server_pcb);
-		}
-	}
+        } else {
+            // Binding failed, clean up
+            udp_remove(udp_server_pcb);
+        }
+    }
 }
  8000ce8:	e004      	b.n	8000cf4 <UDP_Server_Init+0x4c>
-			udp_remove(udp_server_pcb);
+            udp_remove(udp_server_pcb);
  8000cea:	4b04      	ldr	r3, [pc, #16]	@ (8000cfc <UDP_Server_Init+0x54>)
  8000cec:	681b      	ldr	r3, [r3, #0]
  8000cee:	4618      	mov	r0, r3
